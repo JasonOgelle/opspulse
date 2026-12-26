@@ -359,6 +359,6 @@ Potential improvements include:
 
 Ogelle Jason Onyi Otega
 
-Computer Science undergraduate at Lakehead University.
+Honours Computer Science undergraduate at Lakehead University.
 
 GitHub: [JasonOgelle](https://github.com/JasonOgelle)
