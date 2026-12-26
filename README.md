@@ -357,7 +357,7 @@ Potential improvements include:
 
 ## Author
 
-Jason
+Ogelle Jason Onyi Otega
 
 Computer Science undergraduate at Lakehead University.
 
