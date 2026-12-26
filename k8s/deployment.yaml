@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opspulse
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: opspulse
+  template:
+    metadata:
+      labels:
+        app: opspulse
+    spec:
+      containers:
+        - name: opspulse
+          image: opspulse:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8000
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "32Mi"
+            limits:
+              cpu: "250m"
+              memory: "128Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opspulse-service
+spec:
+  type: ClusterIP
+  selector:
+    app: opspulse
+  ports:
+    - port: 80
+      targetPort: 8000
+      protocol: TCP
