@@ -25,40 +25,27 @@ The application provides health-check endpoints, simulated IT incident records, 
 
 ## Application Architecture
 
-```text
-Developer
-   |
-   v
-Git Repository
-   |
-   v
-GitHub Actions CI
-   |-- Run Python unit tests
-   |-- Build Docker image
-   |
-   v
-Local Docker Image
-   |
-   v
-kind Kubernetes Cluster
-   |
-   v
-Kubernetes Service
-   |
-   v
-OpsPulse Deployment
-   |-- Replica 1
-   |-- Replica 2
-   |
-   v
-Python HTTP API
-   |-- /healthz
-   |-- /readyz
-   |-- /api/incidents
-   |-- /api/summary
+In the local `devops-lab` kind cluster, the ClusterIP Service routes each new connection on port `80` to one ready pod on port `8000`. Both pods run the same [Python API](app.py) and keep their own copy of the sample incidents in memory.
+
+```mermaid
+flowchart TD
+    SRC["OpsPulse source"] -->|"Push or pull request"| CI["GitHub Actions"]
+    SRC -->|"Local build"| IMG["opspulse:1.0"]
+    CI -->|"6 tests pass"| CHECK(["Build opspulse:ci"])
+    IMG -.-> PODS(["2 API pods · port 8000"])
+    YAML["k8s/deployment.yaml"] -->|"kubectl apply"| DEP["OpsPulse Deployment"]
+    DEP -.->|maintains| PODS
+    CLIENT["In-cluster client"] -->|"GET /api/summary"| SVC["opspulse-service:80"]
+    SVC --> PODS
+    classDef ci stroke:#9081db,stroke-width:2px
+    classDef runtime stroke:#229e92,stroke-width:2px
+    class CI,CHECK ci
+    class SVC,PODS runtime
 ```
 
-The Docker image is loaded manually into the local kind cluster. GitHub Actions validates the application and builds an image but does not automatically deploy to Kubernetes.
+[GitHub Actions](.github/workflows/ci.yml) runs six unit tests and builds `opspulse:ci` on the runner. For the [local deployment](#kubernetes-deployment), you build `opspulse:1.0` and load it into kind.
+
+The [Kubernetes manifest](k8s/deployment.yaml) defines the Deployment and the Service. The Service selects pods labeled `app=opspulse`. Kubernetes checks readiness at `/readyz` and liveness at `/healthz`.
 
 ## API Endpoints
 
